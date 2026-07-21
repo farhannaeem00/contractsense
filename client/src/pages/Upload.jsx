@@ -2,8 +2,8 @@ import { useState, useRef, useCallback } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   ShieldCheck, Upload, FileText, X,
-  ArrowRight, CheckCircle, AlertCircle,
-  ChevronRight, Zap, Lock, File
+  ArrowRight, CheckCircle, File,
+  ChevronRight, Zap, Lock
 } from 'lucide-react';
 import api from '../utils/api';
 import toast from 'react-hot-toast';
@@ -18,7 +18,6 @@ export default function UploadPage() {
   const fileInputRef            = useRef(null);
   const navigate                = useNavigate();
 
-  // ── Drag handlers ─────────────────────────────────────
   const handleDragOver = useCallback((e) => {
     e.preventDefault();
     setDragging(true);
@@ -37,10 +36,12 @@ export default function UploadPage() {
   }, []);
 
   const validateAndSet = (f) => {
-    const valid = ['application/pdf',
+    const validTypes = [
+      'application/pdf',
       'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-      'application/msword'];
-    if (!valid.includes(f.type) && !f.name.match(/\.(pdf|docx|doc)$/i)) {
+      'application/msword'
+    ];
+    if (!validTypes.includes(f.type) && !f.name.match(/\.(pdf|docx|doc)$/i)) {
       toast.error('Only PDF and DOCX files are supported');
       return;
     }
@@ -68,11 +69,10 @@ export default function UploadPage() {
     setLoading(true);
     setProgress(0);
 
-    // Fake progress animation
     const interval = setInterval(() => {
       setProgress(prev => {
         if (prev >= 85) { clearInterval(interval); return prev; }
-        return prev + Math.random() * 15;
+        return prev + Math.random() * 12;
       });
     }, 300);
 
@@ -108,10 +108,16 @@ export default function UploadPage() {
 
   const fileExt = file?.name?.split('.').pop()?.toUpperCase() || '';
 
+  const progressLabel =
+    progress < 30 ? 'Uploading...' :
+    progress < 60 ? 'Processing...' :
+    progress < 90 ? 'Analyzing clauses...' :
+    'Almost done...';
+
   return (
     <div className="min-h-screen bg-[#0a0a0f]">
 
-      {/* Background */}
+      {/* Background orbs */}
       <div className="fixed inset-0 pointer-events-none">
         <div className="absolute top-0 left-1/4 w-96 h-96 rounded-full
                         bg-indigo-600/10 blur-[130px]" />
@@ -123,6 +129,7 @@ export default function UploadPage() {
       <nav className="sticky top-0 z-40 bg-[#0a0a0f]/80 backdrop-blur-xl
                       border-b border-white/6">
         <div className="max-w-5xl mx-auto px-5 h-14 flex items-center justify-between">
+
           <Link to="/dashboard" className="flex items-center gap-2.5 group">
             <div className="relative w-7 h-7">
               <div className="absolute inset-0 rounded-lg bg-gradient-to-br from-indigo-500
@@ -139,7 +146,7 @@ export default function UploadPage() {
 
           <div className="flex items-center gap-2 text-xs text-slate-500">
             <Link to="/dashboard"
-              className="hover:text-slate-300 transition-colors">
+              className="hover:text-slate-300 transition-colors duration-200">
               Dashboard
             </Link>
             <ChevronRight size={12} />
@@ -148,7 +155,8 @@ export default function UploadPage() {
         </div>
       </nav>
 
-      <div className="relative max-w-3xl mx-auto px-5 py-12">
+      {/* Main */}
+      <div className="relative max-w-2xl mx-auto px-5 py-12">
 
         {/* Header */}
         <div className="text-center mb-10">
@@ -162,16 +170,15 @@ export default function UploadPage() {
                          tracking-tight mb-3">
             Upload your contract
           </h1>
-          <p className="text-slate-400 text-base max-w-md mx-auto">
-            Drop any PDF or DOCX contract and our AI will instantly
-            analyze every clause for risks.
+          <p className="text-slate-400 text-base max-w-md mx-auto leading-relaxed">
+            Drop any PDF or DOCX and our AI will instantly
+            analyze every clause for risks and deadlines.
           </p>
         </div>
 
-        {/* Upload area */}
-        <div className="mb-6">
+        {/* Drop zone or file preview */}
+        <div className="mb-5">
           {!file ? (
-            /* Drop zone */
             <div
               onDragOver={handleDragOver}
               onDragLeave={handleDragLeave}
@@ -184,7 +191,6 @@ export default function UploadPage() {
                            : 'border-white/10 bg-white/2 hover:border-indigo-500/30 hover:bg-white/3'
                          }`}>
 
-              {/* Animated bg when dragging */}
               {dragging && (
                 <div className="absolute inset-0 bg-gradient-to-br from-indigo-500/5
                                 to-purple-500/5 pointer-events-none" />
@@ -198,11 +204,10 @@ export default function UploadPage() {
                 className="hidden"
               />
 
-              {/* Icon */}
               <div className={`w-16 h-16 mx-auto mb-5 rounded-2xl
                                flex items-center justify-center transition-all duration-300
                                ${dragging
-                                 ? 'bg-indigo-500/20 border-indigo-500/30 scale-110'
+                                 ? 'bg-indigo-500/20 border border-indigo-500/30 scale-110'
                                  : 'bg-white/4 border border-white/8'
                                }`}>
                 <Upload size={26}
@@ -211,60 +216,52 @@ export default function UploadPage() {
                   }`} />
               </div>
 
-              <div className="mb-2">
-                <span className="text-base font-semibold text-white">
-                  {dragging ? 'Release to upload' : 'Drop your contract here'}
-                </span>
-                {!dragging && (
-                  <span className="text-slate-500 text-base"> or{' '}
-                    <span className="text-indigo-400 hover:text-indigo-300 transition-colors">
-                      browse files
-                    </span>
-                  </span>
-                )}
-              </div>
-              <p className="text-sm text-slate-600">
-                PDF or DOCX · Max 10MB
+              <p className="text-base font-semibold text-white mb-1">
+                {dragging ? 'Release to upload' : 'Drop your contract here'}
               </p>
+              {!dragging && (
+                <p className="text-slate-500 text-sm mb-3">
+                  or{' '}
+                  <span className="text-indigo-400">browse files</span>
+                </p>
+              )}
+              <p className="text-xs text-slate-600">PDF or DOCX · Max 10MB</p>
             </div>
 
           ) : (
-            /* File preview */
             <div className="relative rounded-2xl bg-[#0d0d18] border border-white/8 overflow-hidden">
 
-              {/* Progress bar */}
+              {/* Top progress bar */}
               {loading && (
                 <div className="absolute top-0 left-0 right-0 h-0.5 bg-white/4">
                   <div
                     className="h-full bg-gradient-to-r from-indigo-500 to-purple-500
-                               transition-all duration-300"
+                               transition-all duration-300 ease-out"
                     style={{ width: `${Math.min(progress, 100)}%` }} />
                 </div>
               )}
 
-              <div className="p-6">
+              <div className="p-5">
                 <div className="flex items-center gap-4">
 
                   {/* File icon */}
-                  <div className="relative w-14 h-16 shrink-0">
-                    <div className="w-14 h-16 rounded-xl bg-indigo-500/10 border border-indigo-500/20
-                                    flex flex-col items-center justify-center gap-1">
-                      <File size={20} className="text-indigo-400" />
-                      <span className="text-[9px] font-bold text-indigo-400/60 tracking-wider">
-                        {fileExt}
-                      </span>
-                    </div>
+                  <div className="w-12 h-14 rounded-xl bg-indigo-500/10 border border-indigo-500/20
+                                  flex flex-col items-center justify-center gap-1 shrink-0">
+                    <File size={18} className="text-indigo-400" />
+                    <span className="text-[8px] font-bold text-indigo-400/60 tracking-wider">
+                      {fileExt}
+                    </span>
                   </div>
 
-                  {/* File info */}
+                  {/* Info */}
                   <div className="flex-1 min-w-0">
                     <p className="text-sm font-semibold text-white truncate mb-1">
                       {file.name}
                     </p>
-                    <div className="flex items-center gap-3 text-xs text-slate-500">
+                    <div className="flex items-center gap-2.5 text-xs text-slate-500 flex-wrap">
                       <span>{formatSize(file.size)}</span>
                       <span className="w-1 h-1 rounded-full bg-slate-700" />
-                      <span className="capitalize">{fileExt} document</span>
+                      <span>{fileExt} document</span>
                       {!loading && (
                         <>
                           <span className="w-1 h-1 rounded-full bg-slate-700" />
@@ -276,15 +273,11 @@ export default function UploadPage() {
                       )}
                     </div>
 
-                    {/* Progress text */}
                     {loading && (
-                      <div className="mt-2">
-                        <div className="flex items-center justify-between mb-1">
+                      <div className="mt-2.5">
+                        <div className="flex items-center justify-between mb-1.5">
                           <span className="text-xs text-indigo-400 font-medium">
-                            {progress < 30 ? 'Uploading...'
-                              : progress < 60 ? 'Processing...'
-                              : progress < 90 ? 'Analyzing clauses...'
-                              : 'Almost done...'}
+                            {progressLabel}
                           </span>
                           <span className="text-xs text-slate-500">
                             {Math.round(Math.min(progress, 100))}%
@@ -300,7 +293,7 @@ export default function UploadPage() {
                     )}
                   </div>
 
-                  {/* Remove */}
+                  {/* Remove button */}
                   {!loading && (
                     <button onClick={handleRemove}
                       className="p-2 rounded-xl text-slate-600 hover:text-red-400
@@ -319,27 +312,29 @@ export default function UploadPage() {
           <button onClick={handleUpload}
             className="group relative w-full py-4 rounded-2xl font-bold text-base
                        text-white overflow-hidden transition-all duration-300
-                       hover:-translate-y-0.5 shadow-xl shadow-indigo-500/20">
+                       hover:-translate-y-0.5 shadow-xl shadow-indigo-500/20 mb-5">
             <div className="absolute inset-0 bg-gradient-to-r from-indigo-600 to-purple-600
                             group-hover:from-indigo-500 group-hover:to-purple-500
                             transition-all duration-300" />
-            <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity"
+            <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-300"
               style={{
                 background: 'linear-gradient(105deg, transparent 40%, rgba(255,255,255,0.08) 50%, transparent 60%)',
               }} />
             <span className="relative z-10 flex items-center justify-center gap-2.5">
               <Zap size={18} />
               Analyze with AI
-              <ArrowRight size={18} className="group-hover:translate-x-1 transition-transform" />
+              <ArrowRight size={18}
+                className="group-hover:translate-x-1 transition-transform" />
             </span>
           </button>
         )}
 
-        {/* Loading state */}
+        {/* Loading button */}
         {loading && (
           <div className="w-full py-4 rounded-2xl font-bold text-base text-white
-                          bg-gradient-to-r from-indigo-600/60 to-purple-600/60
-                          flex items-center justify-center gap-3 cursor-not-allowed">
+                          bg-gradient-to-r from-indigo-600/50 to-purple-600/50
+                          flex items-center justify-center gap-3
+                          cursor-not-allowed mb-5">
             <div className="w-5 h-5 border-2 border-white/30 border-t-white
                             rounded-full animate-spin" />
             Analyzing your contract...
@@ -347,25 +342,25 @@ export default function UploadPage() {
         )}
 
         {/* Info cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-8">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-4">
           {[
             {
-              icon: <Zap size={16} className="text-indigo-400" />,
+              icon: <Zap size={15} className="text-indigo-400" />,
               title: 'Instant analysis',
               desc: 'Results in under 30 seconds',
-              bg: 'bg-indigo-500/8 border-indigo-500/15',
+              bg: 'bg-indigo-500/6 border-indigo-500/12',
             },
             {
-              icon: <Lock size={16} className="text-emerald-400" />,
-              title: 'Encrypted & secure',
+              icon: <Lock size={15} className="text-emerald-400" />,
+              title: 'Bank-level security',
               desc: 'AES-256 encryption in transit',
-              bg: 'bg-emerald-500/8 border-emerald-500/15',
+              bg: 'bg-emerald-500/6 border-emerald-500/12',
             },
             {
-              icon: <CheckCircle size={16} className="text-purple-400" />,
+              icon: <FileText size={15} className="text-purple-400" />,
               title: 'PDF & DOCX support',
               desc: 'All contract formats accepted',
-              bg: 'bg-purple-500/8 border-purple-500/15',
+              bg: 'bg-purple-500/6 border-purple-500/12',
             },
           ].map((item, i) => (
             <div key={i}
@@ -379,12 +374,12 @@ export default function UploadPage() {
           ))}
         </div>
 
-        {/* Supported formats */}
-        <div className="flex items-center justify-center gap-6 mt-8">
-          <span className="text-xs text-slate-600">Supported formats:</span>
+        {/* Formats */}
+        <div className="flex items-center justify-center gap-5 mt-6">
+          <span className="text-xs text-slate-600">Supported:</span>
           {['PDF', 'DOCX', 'DOC'].map(fmt => (
             <div key={fmt} className="flex items-center gap-1.5">
-              <FileText size={12} className="text-slate-600" />
+              <FileText size={11} className="text-slate-700" />
               <span className="text-xs text-slate-600 font-medium">{fmt}</span>
             </div>
           ))}
