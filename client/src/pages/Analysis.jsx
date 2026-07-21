@@ -1,375 +1,588 @@
 import { useEffect, useState } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useParams, Link, useNavigate } from 'react-router-dom';
 import {
-  ShieldCheck, ArrowLeft, Download, AlertTriangle,
-  AlertCircle, CheckCircle, Calendar, FileText
+  ShieldCheck, FileText, AlertTriangle,
+  CheckCircle, AlertCircle, Clock,
+  Download, ArrowLeft, ChevronRight,
+  Zap, BarChart2, Calendar, TrendingUp,
+  ChevronDown, ChevronUp, RefreshCw
 } from 'lucide-react';
 import api from '../utils/api';
 import toast from 'react-hot-toast';
 import usePageTitle from '../hooks/usePageTitle';
 
+// ── Risk Ring ─────────────────────────────────────────
+const RiskRing = ({ score }) => {
+  const [animated, setAnimated] = useState(0);
 
-// ─── Risk Config ─────────────────────────────────────
-const riskConfig = {
-  high: {
-    border: 'border-red-200',
-    bg:     'bg-red-50',
-    badge:  'bg-red-100 text-red-600',
-    icon:   <AlertTriangle className="text-red-500 shrink-0" size={18} />,
-  },
-  medium: {
-    border: 'border-yellow-200',
-    bg:     'bg-yellow-50',
-    badge:  'bg-yellow-100 text-yellow-600',
-    icon:   <AlertCircle className="text-yellow-500 shrink-0" size={18} />,
-  },
-  low: {
-    border: 'border-green-200',
-    bg:     'bg-green-50',
-    badge:  'bg-green-100 text-green-600',
-    icon:   <CheckCircle className="text-green-500 shrink-0" size={18} />,
-  },
-};
+  useEffect(() => {
+    const timeout = setTimeout(() => {
+      let start = 0;
+      const step = () => {
+        start += 2;
+        setAnimated(Math.min(start, score));
+        if (start < score) requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    }, 400);
+    return () => clearTimeout(timeout);
+  }, [score]);
 
-// ─── Risk Score Color ─────────────────────────────────
-const scoreColor = (score) => {
-  if (score >= 70) return 'text-red-500';
-  if (score >= 40) return 'text-yellow-500';
-  return 'text-green-500';
-};
+  const radius      = 54;
+  const circumference = 2 * Math.PI * radius;
+  const offset      = circumference - (animated / 100) * circumference;
 
-// ─── Risk Score Label ─────────────────────────────────
-const scoreLabel = (score) => {
-  if (score >= 70) return 'High Risk';
-  if (score >= 40) return 'Medium Risk';
-  return 'Low Risk';
-};
+  const color = score >= 70 ? '#ef4444' : score >= 40 ? '#f59e0b' : '#22c55e';
+  const label = score >= 70 ? 'High Risk' : score >= 40 ? 'Medium Risk' : 'Low Risk';
+  const glow  = score >= 70
+    ? 'rgba(239,68,68,0.3)'
+    : score >= 40
+    ? 'rgba(245,158,11,0.3)'
+    : 'rgba(34,197,94,0.3)';
 
-// ─── Deadline Status Color ───────────────────────────
-const deadlineColor = (status) => {
-  if (status === 'expired')   return 'bg-red-50 border-red-200 text-red-600';
-  if (status === 'due today') return 'bg-red-50 border-red-200 text-red-600';
-  if (status === 'due soon')  return 'bg-yellow-50 border-yellow-200 text-yellow-600';
-  if (status === 'upcoming')  return 'bg-blue-50 border-blue-200 text-blue-600';
-  return 'bg-gray-50 border-gray-200 text-gray-600';
-};
+  return (
+    <div className="flex flex-col items-center">
+      <div className="relative w-36 h-36">
+        {/* Glow */}
+        <div className="absolute inset-0 rounded-full blur-xl opacity-40"
+          style={{ background: glow }} />
 
-// ─── Analyzing State ─────────────────────────────────
-const AnalyzingState = () => (
-  <div className="min-h-screen bg-gray-50 flex flex-col items-center justify-center gap-6">
-    <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-12 text-center max-w-md w-full mx-4">
-      <div className="w-16 h-16 border-4 border-indigo-500 border-t-transparent rounded-full animate-spin mx-auto mb-6" />
-      <h2 className="text-xl font-bold text-gray-900 mb-2">
-        Analyzing Your Contract
-      </h2>
-      <p className="text-gray-500 text-sm leading-relaxed">
-        Our AI is reading every clause, identifying risks, and
-        extracting key deadlines. This takes 20–40 seconds.
-      </p>
-      <div className="mt-6 flex flex-col gap-2">
-        {[
-          'Extracting contract text...',
-          'Identifying clauses...',
-          'Scoring risk levels...',
-          'Processing deadlines...',
-        ].map((step, i) => (
-          <div key={i} className="flex items-center gap-2 text-sm text-gray-400">
-            <div className="w-1.5 h-1.5 bg-indigo-400 rounded-full animate-pulse" />
-            {step}
-          </div>
-        ))}
+        <svg className="w-full h-full -rotate-90" viewBox="0 0 128 128">
+          {/* Track */}
+          <circle cx="64" cy="64" r={radius}
+            fill="none" stroke="rgba(255,255,255,0.05)"
+            strokeWidth="8" strokeLinecap="round" />
+          {/* Progress */}
+          <circle cx="64" cy="64" r={radius}
+            fill="none" stroke={color} strokeWidth="8"
+            strokeLinecap="round" strokeDasharray={circumference}
+            strokeDashoffset={offset}
+            style={{ transition: 'stroke-dashoffset 0.05s linear', filter: `drop-shadow(0 0 6px ${color})` }}
+          />
+        </svg>
+
+        {/* Center text */}
+        <div className="absolute inset-0 flex flex-col items-center justify-center">
+          <span className="text-3xl font-bold text-white leading-none">{animated}</span>
+          <span className="text-xs text-slate-500 mt-0.5">/100</span>
+        </div>
+      </div>
+
+      <div className="mt-3 flex items-center gap-1.5 px-4 py-1.5 rounded-full
+                      border text-xs font-semibold"
+        style={{
+          background: `${color}15`,
+          borderColor: `${color}30`,
+          color,
+        }}>
+        {score >= 70 ? <AlertTriangle size={11} /> : score >= 40 ? <AlertCircle size={11} /> : <CheckCircle size={11} />}
+        {label}
       </div>
     </div>
-  </div>
-);
+  );
+};
 
-// ─── Error State ─────────────────────────────────────
-const ErrorState = ({ message }) => (
-  <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-    <div className="bg-white rounded-2xl border border-red-100 shadow-sm p-12 text-center max-w-md w-full mx-4">
-      <AlertTriangle className="text-red-400 mx-auto mb-4" size={48} />
-      <h2 className="text-xl font-bold text-gray-900 mb-2">Analysis Failed</h2>
-      <p className="text-gray-500 text-sm mb-6">{message || 'Something went wrong during analysis.'}</p>
-      <Link
-        to="/upload"
-        className="inline-flex items-center gap-2 bg-indigo-600 text-white px-6 py-2.5 rounded-xl hover:bg-indigo-700 transition font-medium text-sm"
-      >
-        Try Again
-      </Link>
+// ── Clause Card ───────────────────────────────────────
+const ClauseCard = ({ clause, index }) => {
+  const [expanded, setExpanded] = useState(false);
+
+  const config = {
+    high: {
+      border: 'border-red-500/20',
+      bg:     'bg-red-500/5',
+      badge:  'bg-red-500/15 text-red-400 border-red-500/20',
+      icon:   <AlertTriangle size={14} className="text-red-400" />,
+      dot:    'bg-red-400',
+      glow:   'rgba(239,68,68,0.05)',
+    },
+    medium: {
+      border: 'border-amber-500/20',
+      bg:     'bg-amber-500/5',
+      badge:  'bg-amber-500/15 text-amber-400 border-amber-500/20',
+      icon:   <AlertCircle size={14} className="text-amber-400" />,
+      dot:    'bg-amber-400',
+      glow:   'rgba(245,158,11,0.05)',
+    },
+    low: {
+      border: 'border-emerald-500/20',
+      bg:     'bg-emerald-500/5',
+      badge:  'bg-emerald-500/15 text-emerald-400 border-emerald-500/20',
+      icon:   <CheckCircle size={14} className="text-emerald-400" />,
+      dot:    'bg-emerald-400',
+      glow:   'rgba(34,197,94,0.05)',
+    },
+  };
+
+  const risk = clause.risk >= 70 ? 'high' : clause.risk >= 40 ? 'medium' : 'low';
+  const cfg  = config[risk];
+
+  return (
+    <div
+      className={`group relative border ${cfg.border} rounded-2xl overflow-hidden
+                  transition-all duration-200 cursor-pointer
+                  hover:border-opacity-40`}
+      style={{ background: cfg.glow }}
+      onClick={() => setExpanded(!expanded)}>
+
+      <div className="p-4 flex items-start gap-4">
+
+        {/* Index */}
+        <div className="shrink-0 w-7 h-7 rounded-lg bg-white/4 border border-white/6
+                        flex items-center justify-center text-xs font-bold text-slate-500 mt-0.5">
+          {index + 1}
+        </div>
+
+        {/* Content */}
+        <div className="flex-1 min-w-0">
+          <div className="flex items-center gap-2 mb-1.5 flex-wrap">
+            <span className={`inline-flex items-center gap-1.5 text-xs font-semibold
+                              px-2.5 py-1 rounded-lg border ${cfg.badge}`}>
+              {cfg.icon}
+              {clause.type || (risk === 'high' ? 'High Risk' : risk === 'medium' ? 'Warning' : 'Standard')}
+            </span>
+            {clause.risk !== undefined && (
+              <span className="text-xs text-slate-600 font-medium">
+                Risk: {clause.risk}/100
+              </span>
+            )}
+          </div>
+          <p className="text-sm text-slate-300 leading-relaxed line-clamp-2">
+            {clause.text || clause.content || clause.description}
+          </p>
+        </div>
+
+        {/* Expand icon */}
+        <div className="shrink-0 text-slate-600 group-hover:text-slate-400
+                        transition-colors mt-0.5">
+          {expanded ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+        </div>
+      </div>
+
+      {/* Expanded content */}
+      {expanded && clause.explanation && (
+        <div className="px-4 pb-4 pt-0">
+          <div className="border-t border-white/5 pt-3 ml-11">
+            <p className="text-xs font-semibold text-slate-500 uppercase tracking-widest mb-2">
+              AI Analysis
+            </p>
+            <p className="text-sm text-slate-400 leading-relaxed">
+              {clause.explanation}
+            </p>
+          </div>
+        </div>
+      )}
     </div>
-  </div>
-);
+  );
+};
 
-// ─── Main Analysis Page ───────────────────────────────
+// ── Deadline Card ─────────────────────────────────────
+const DeadlineCard = ({ deadline }) => {
+  const daysLeft = deadline.daysUntil;
+  const urgent   = daysLeft !== null && daysLeft <= 30;
+  const passed   = daysLeft !== null && daysLeft < 0;
+
+  return (
+    <div className={`flex items-center gap-4 p-4 rounded-2xl border transition-all duration-200
+      ${passed
+        ? 'bg-red-500/5 border-red-500/20'
+        : urgent
+        ? 'bg-amber-500/5 border-amber-500/20'
+        : 'bg-white/2 border-white/8'
+      }`}>
+      <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0
+        ${passed ? 'bg-red-500/15' : urgent ? 'bg-amber-500/15' : 'bg-indigo-500/15'}`}>
+        <Calendar size={18} className={
+          passed ? 'text-red-400' : urgent ? 'text-amber-400' : 'text-indigo-400'
+        } />
+      </div>
+      <div className="flex-1 min-w-0">
+        <p className="text-sm font-medium text-white mb-0.5 truncate">
+          {deadline.label || deadline.description}
+        </p>
+        <p className="text-xs text-slate-500">{deadline.date}</p>
+      </div>
+      {daysLeft !== null && (
+        <div className={`shrink-0 text-xs font-semibold px-3 py-1.5 rounded-xl
+          ${passed
+            ? 'bg-red-500/15 text-red-400'
+            : urgent
+            ? 'bg-amber-500/15 text-amber-400'
+            : 'bg-emerald-500/15 text-emerald-400'
+          }`}>
+          {passed ? `${Math.abs(daysLeft)}d ago` : `${daysLeft}d left`}
+        </div>
+      )}
+    </div>
+  );
+};
+
 export default function Analysis() {
-  usePageTitle('Contract Analysis');
-
-  const { id }                    = useParams();
-  const [contract, setContract]   = useState(null);
-  const [loading, setLoading]     = useState(true);
-  const [activeTab, setActiveTab] = useState('clauses');
+  usePageTitle('Analysis');
+  const { id }          = useParams();
+  const navigate        = useNavigate();
+  const [data, setData] = useState(null);
+  const [loading, setLoading] = useState(true);
   const [downloading, setDownloading] = useState(false);
+  const [activeTab, setActiveTab] = useState('clauses');
 
   useEffect(() => {
-    fetchContract();
+    if (!id) return;
+    fetchAnalysis();
   }, [id]);
 
-  // Poll every 4 seconds while analyzing
   useEffect(() => {
-    if (!contract || contract.status !== 'analyzing') return;
-    const interval = setInterval(fetchContract, 4000);
-    return () => clearInterval(interval);
-  }, [contract]);
+    if (data?.status === 'analyzing') {
+      const interval = setInterval(fetchAnalysis, 4000);
+      return () => clearInterval(interval);
+    }
+  }, [data?.status]);
 
-  const fetchContract = async () => {
+  const fetchAnalysis = async () => {
     try {
-      const { data } = await api.get(`/contracts/${id}`);
-      setContract(data.data);
+      const { data: res } = await api.get(`/contracts/${id}`);
+      setData(res.data);
     } catch {
       toast.error('Failed to load analysis');
+      navigate('/dashboard');
     } finally {
       setLoading(false);
     }
   };
 
-  // ✅ Fixed download — uses axios with token
   const handleDownload = async () => {
     setDownloading(true);
-    const toastId = toast.loading('Preparing report...');
     try {
-      const response = await api.get(`/reports/${id}`, {
-        responseType: 'blob',
+      const res = await api.get(`/contracts/${id}/report`, {
+        responseType: 'blob'
       });
-
-      const url  = window.URL.createObjectURL(new Blob([response.data]));
+      const url  = window.URL.createObjectURL(new Blob([res.data]));
       const link = document.createElement('a');
       link.href  = url;
-      link.setAttribute('download', `contractsense-report-${id}.pdf`);
+      link.setAttribute('download', `${data?.fileName || 'contract'}-report.pdf`);
       document.body.appendChild(link);
       link.click();
       link.remove();
-      window.URL.revokeObjectURL(url);
-
-      toast.dismiss(toastId);
       toast.success('Report downloaded!');
     } catch {
-      toast.dismiss(toastId);
-      toast.error('Failed to download report');
+      toast.error('Download failed');
     } finally {
       setDownloading(false);
     }
   };
 
-  // ── Loading ──
+  // ── Loading ───────────────────────────────────────────
   if (loading) return (
-    <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-      <div className="w-8 h-8 border-4 border-indigo-500 border-t-transparent rounded-full animate-spin" />
+    <div className="min-h-screen bg-[#0a0a0f] flex items-center justify-center">
+      <div className="text-center">
+        <div className="w-12 h-12 border-2 border-indigo-500/30 border-t-indigo-500
+                        rounded-full animate-spin mx-auto mb-4" />
+        <p className="text-slate-400 text-sm">Loading analysis...</p>
+      </div>
     </div>
   );
 
-  // ── Analyzing ──
-  if (!contract || contract.status === 'analyzing') return <AnalyzingState />;
+  // ── Analyzing ─────────────────────────────────────────
+  if (data?.status === 'analyzing') return (
+    <div className="min-h-screen bg-[#0a0a0f] flex items-center justify-center px-6">
+      <div className="text-center max-w-md">
+        <div className="relative w-20 h-20 mx-auto mb-6">
+          <div className="absolute inset-0 rounded-full bg-indigo-500/20 blur-xl animate-pulse" />
+          <div className="relative w-20 h-20 rounded-2xl bg-indigo-500/15 border border-indigo-500/20
+                          flex items-center justify-center">
+            <Zap size={32} className="text-indigo-400" />
+          </div>
+        </div>
+        <h2 className="text-2xl font-bold text-white mb-3">Analyzing your contract</h2>
+        <p className="text-slate-400 text-sm mb-6 leading-relaxed">
+          Our AI is reading every clause, scoring risks,
+          and extracting key information. This takes about 30 seconds.
+        </p>
+        <div className="bg-white/4 border border-white/8 rounded-2xl p-4 mb-6">
+          <div className="flex flex-col gap-2.5">
+            {[
+              { label: 'Reading document', done: true },
+              { label: 'Extracting clauses', done: true },
+              { label: 'Scoring risk levels', done: false },
+              { label: 'Generating report', done: false },
+            ].map((step, i) => (
+              <div key={i} className="flex items-center gap-3">
+                {step.done ? (
+                  <CheckCircle size={14} className="text-emerald-400 shrink-0" />
+                ) : (
+                  <div className="w-3.5 h-3.5 border-2 border-indigo-500/40 border-t-indigo-400
+                                  rounded-full animate-spin shrink-0" />
+                )}
+                <span className={`text-sm ${step.done ? 'text-slate-400 line-through' : 'text-white'}`}>
+                  {step.label}
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+        <button onClick={fetchAnalysis}
+          className="flex items-center gap-2 text-sm text-slate-500 hover:text-white
+                     transition-colors mx-auto">
+          <RefreshCw size={14} />
+          Check status
+        </button>
+      </div>
+    </div>
+  );
 
-  // ── Error ──
-  if (contract.status === 'error') return <ErrorState message={contract.errorMessage} />;
+  const clauses   = data?.clauses   || [];
+  const deadlines = data?.deadlines || [];
+  const highRisk  = clauses.filter(c => c.risk >= 70);
+  const medRisk   = clauses.filter(c => c.risk >= 40 && c.risk < 70);
+  const lowRisk   = clauses.filter(c => c.risk < 40);
 
-  // ── Clause counts ──
-  const highCount   = contract.clauses?.filter(c => c.risk === 'high').length   || 0;
-  const mediumCount = contract.clauses?.filter(c => c.risk === 'medium').length || 0;
-  const lowCount    = contract.clauses?.filter(c => c.risk === 'low').length    || 0;
+  const tabs = [
+    { id: 'clauses',   label: 'Clauses',   count: clauses.length },
+    { id: 'deadlines', label: 'Deadlines', count: deadlines.length },
+    { id: 'summary',   label: 'Summary',   count: null },
+  ];
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-[#0a0a0f]">
 
-      {/* ── Navbar ── */}
-      <nav className="bg-white border-b border-gray-100 px-6 py-4">
-        <div className="max-w-5xl mx-auto flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <ShieldCheck className="text-indigo-600" size={22} />
-            <span className="text-xl font-bold text-gray-900">ContractSense</span>
+      {/* Background */}
+      <div className="fixed inset-0 pointer-events-none">
+        <div className="absolute top-0 right-1/4 w-96 h-96 rounded-full
+                        bg-indigo-600/8 blur-[130px]" />
+        <div className="absolute bottom-0 left-1/4 w-80 h-80 rounded-full
+                        bg-purple-600/8 blur-[100px]" />
+      </div>
+
+      {/* Navbar */}
+      <nav className="sticky top-0 z-40 bg-[#0a0a0f]/80 backdrop-blur-xl border-b border-white/6">
+        <div className="max-w-6xl mx-auto px-5 h-14 flex items-center justify-between">
+
+          <div className="flex items-center gap-3">
+            <Link to="/dashboard"
+              className="flex items-center gap-1.5 text-slate-500 hover:text-white
+                         transition-colors text-sm">
+              <ArrowLeft size={16} />
+              <span className="hidden sm:block">Dashboard</span>
+            </Link>
+            <ChevronRight size={14} className="text-slate-700" />
+            <span className="text-sm text-slate-300 truncate max-w-[200px]">
+              {data?.fileName}
+            </span>
           </div>
-          <Link
-            to="/dashboard"
-            className="flex items-center gap-2 text-sm text-gray-500 hover:text-gray-800 transition"
-          >
-            <ArrowLeft size={16} /> Dashboard
-          </Link>
+
+          <button onClick={handleDownload} disabled={downloading}
+            className="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold
+                       text-white bg-gradient-to-r from-indigo-600 to-purple-600
+                       hover:from-indigo-500 hover:to-purple-500 transition-all duration-200
+                       disabled:opacity-60 shadow-lg shadow-indigo-500/20
+                       hover:-translate-y-0.5">
+            {downloading ? (
+              <div className="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin" />
+            ) : (
+              <Download size={15} />
+            )}
+            {downloading ? 'Downloading...' : 'Download PDF'}
+          </button>
         </div>
       </nav>
 
-      <div className="max-w-5xl mx-auto px-6 py-10">
+      <div className="relative max-w-6xl mx-auto px-5 py-8">
 
-        {/* ── Header ── */}
-        <div className="flex items-start justify-between gap-4 mb-8 flex-wrap">
-          <div className="flex items-center gap-3">
-            <div className="w-12 h-12 bg-indigo-50 rounded-xl flex items-center justify-center">
-              <FileText className="text-indigo-500" size={24} />
-            </div>
-            <div>
-              <h1 className="text-xl font-bold text-gray-900">{contract.fileName}</h1>
-              <p className="text-gray-400 text-sm mt-0.5">
-                Analyzed on {new Date(contract.updatedAt).toLocaleDateString('en-US', {
-                  year: 'numeric', month: 'long', day: 'numeric'
+        {/* Top section */}
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
+
+          {/* Left: File info + Risk ring */}
+          <div className="lg:col-span-1">
+            <div className="bg-[#0d0d18] border border-white/8 rounded-2xl p-6
+                            flex flex-col items-center text-center">
+
+              {/* File icon */}
+              <div className="w-14 h-14 rounded-2xl bg-indigo-500/10 border border-indigo-500/20
+                              flex items-center justify-center mb-4">
+                <FileText size={24} className="text-indigo-400" />
+              </div>
+
+              <h2 className="text-base font-semibold text-white mb-1 truncate max-w-full px-2">
+                {data?.fileName}
+              </h2>
+              <p className="text-xs text-slate-500 mb-6">
+                Analyzed {new Date(data?.createdAt).toLocaleDateString('en-US', {
+                  month: 'long', day: 'numeric', year: 'numeric'
                 })}
               </p>
+
+              <RiskRing score={data?.riskScore || 0} />
             </div>
           </div>
-          <button
-            onClick={handleDownload}
-            disabled={downloading}
-            className="flex items-center gap-2 border border-indigo-200 text-indigo-600 px-4 py-2.5
-                       rounded-xl hover:bg-indigo-50 transition text-sm font-medium
-                       disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            <Download size={16} />
-            {downloading ? 'Downloading...' : 'Download Report'}
-          </button>
+
+          {/* Right: Quick stats */}
+          <div className="lg:col-span-2 grid grid-cols-2 sm:grid-cols-3 gap-4">
+            {[
+              {
+                label: 'Total Clauses',
+                value: clauses.length,
+                icon: <FileText size={18} />,
+                color: 'from-indigo-500/15 to-indigo-600/5 border-indigo-500/15 text-indigo-400',
+              },
+              {
+                label: 'High Risk',
+                value: highRisk.length,
+                icon: <AlertTriangle size={18} />,
+                color: 'from-red-500/15 to-red-600/5 border-red-500/15 text-red-400',
+              },
+              {
+                label: 'Medium Risk',
+                value: medRisk.length,
+                icon: <AlertCircle size={18} />,
+                color: 'from-amber-500/15 to-amber-600/5 border-amber-500/15 text-amber-400',
+              },
+              {
+                label: 'Low Risk',
+                value: lowRisk.length,
+                icon: <CheckCircle size={18} />,
+                color: 'from-emerald-500/15 to-emerald-600/5 border-emerald-500/15 text-emerald-400',
+              },
+              {
+                label: 'Deadlines',
+                value: deadlines.length,
+                icon: <Calendar size={18} />,
+                color: 'from-violet-500/15 to-violet-600/5 border-violet-500/15 text-violet-400',
+              },
+              {
+                label: 'Risk Score',
+                value: `${data?.riskScore || 0}/100`,
+                icon: <BarChart2 size={18} />,
+                color: 'from-purple-500/15 to-purple-600/5 border-purple-500/15 text-purple-400',
+              },
+            ].map((stat, i) => (
+              <div key={i}
+                className={`bg-gradient-to-br ${stat.color.split(' ').slice(0, 2).join(' ')}
+                            border ${stat.color.split(' ')[2]}
+                            rounded-2xl p-4 hover:scale-[1.02] transition-transform duration-200`}>
+                <div className={`mb-2 ${stat.color.split(' ')[3]}`}>{stat.icon}</div>
+                <div className="text-2xl font-bold text-white mb-0.5">{stat.value}</div>
+                <div className="text-xs text-slate-500">{stat.label}</div>
+              </div>
+            ))}
+          </div>
         </div>
 
-        {/* ── Risk Score Card ── */}
-        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 mb-6">
-          <div className="flex items-center gap-6 flex-wrap">
-            <div className="text-center">
-              <p className={`text-6xl font-black ${scoreColor(contract.riskScore)}`}>
-                {contract.riskScore}
-              </p>
-              <p className="text-xs text-gray-400 mt-1">out of 100</p>
-            </div>
-            <div className="flex-1 min-w-0">
-              <span className={`text-sm font-bold ${scoreColor(contract.riskScore)}`}>
-                {scoreLabel(contract.riskScore)}
-              </span>
-              <p className="text-gray-600 text-sm leading-relaxed mt-1">
-                {contract.summary}
-              </p>
+        {/* AI Assessment */}
+        {data?.aiAssessment && (
+          <div className="relative bg-gradient-to-br from-indigo-500/8 to-purple-500/5
+                          border border-indigo-500/15 rounded-2xl p-6 mb-6 overflow-hidden">
+            <div className="absolute top-0 right-0 w-32 h-32 rounded-full
+                            bg-indigo-500/10 blur-2xl pointer-events-none" />
+            <div className="relative flex items-start gap-4">
+              <div className="w-9 h-9 rounded-xl bg-indigo-500/20 border border-indigo-500/25
+                              flex items-center justify-center shrink-0">
+                <Zap size={16} className="text-indigo-400" />
+              </div>
+              <div>
+                <div className="text-xs font-semibold text-indigo-400 uppercase
+                                tracking-widest mb-2">
+                  AI Assessment
+                </div>
+                <p className="text-sm text-slate-300 leading-relaxed">
+                  {data.aiAssessment}
+                </p>
+              </div>
             </div>
           </div>
+        )}
 
-          {/* Clause Count Badges */}
-          <div className="flex gap-3 mt-5 pt-5 border-t border-gray-100 flex-wrap">
-            <span className="flex items-center gap-1.5 bg-red-50 text-red-600 px-3 py-1.5 rounded-full text-xs font-semibold">
-              <AlertTriangle size={12} /> {highCount} High Risk
-            </span>
-            <span className="flex items-center gap-1.5 bg-yellow-50 text-yellow-600 px-3 py-1.5 rounded-full text-xs font-semibold">
-              <AlertCircle size={12} /> {mediumCount} Medium Risk
-            </span>
-            <span className="flex items-center gap-1.5 bg-green-50 text-green-600 px-3 py-1.5 rounded-full text-xs font-semibold">
-              <CheckCircle size={12} /> {lowCount} Low Risk
-            </span>
-            <span className="flex items-center gap-1.5 bg-blue-50 text-blue-600 px-3 py-1.5 rounded-full text-xs font-semibold">
-              <Calendar size={12} /> {contract.deadlines?.length || 0} Deadlines
-            </span>
-          </div>
-        </div>
-
-        {/* ── Tabs ── */}
-        <div className="flex gap-1 bg-white border border-gray-100 rounded-xl p-1 shadow-sm mb-6 w-fit">
-          {['clauses', 'deadlines'].map(tab => (
-            <button
-              key={tab}
-              onClick={() => setActiveTab(tab)}
-              className={`px-5 py-2 rounded-lg text-sm font-medium transition capitalize
-                ${activeTab === tab
-                  ? 'bg-indigo-600 text-white shadow-sm'
-                  : 'text-gray-500 hover:text-gray-800'
-                }`}
-            >
-              {tab === 'clauses'
-                ? `Clauses (${contract.clauses?.length || 0})`
-                : `Deadlines (${contract.deadlines?.length || 0})`
-              }
+        {/* Tabs */}
+        <div className="flex items-center gap-1 bg-white/3 border border-white/6
+                        rounded-2xl p-1.5 mb-6 w-fit">
+          {tabs.map(tab => (
+            <button key={tab.id} onClick={() => setActiveTab(tab.id)}
+              className={`flex items-center gap-2 px-4 py-2 rounded-xl text-sm
+                          font-medium transition-all duration-200
+                          ${activeTab === tab.id
+                            ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-500/20'
+                            : 'text-slate-400 hover:text-white'
+                          }`}>
+              {tab.label}
+              {tab.count !== null && (
+                <span className={`text-xs px-1.5 py-0.5 rounded-md
+                                  ${activeTab === tab.id
+                                    ? 'bg-white/20 text-white'
+                                    : 'bg-white/6 text-slate-500'
+                                  }`}>
+                  {tab.count}
+                </span>
+              )}
             </button>
           ))}
         </div>
 
-        {/* ── Clauses Tab ── */}
+        {/* Tab content */}
         {activeTab === 'clauses' && (
-          <div className="flex flex-col gap-4">
-            {contract.clauses?.length === 0 ? (
-              <div className="bg-white rounded-2xl border border-gray-100 p-10 text-center text-gray-400">
+          <div className="space-y-3">
+            {clauses.length === 0 ? (
+              <div className="text-center py-12 text-slate-500 text-sm">
                 No clauses found in this contract.
               </div>
             ) : (
-              [...contract.clauses]
-                .sort((a, b) => {
-                  const order = { high: 0, medium: 1, low: 2 };
-                  return order[a.risk] - order[b.risk];
-                })
-                .map((clause, i) => {
-                  const cfg = riskConfig[clause.risk] || riskConfig.low;
-                  return (
-                    <div key={i} className={`rounded-2xl border ${cfg.border} ${cfg.bg} p-5`}>
-                      {/* Clause Header */}
-                      <div className="flex items-center gap-2 mb-3">
-                        {cfg.icon}
-                        <span className="font-semibold text-gray-900">{clause.title}</span>
-                        <span className={`ml-auto text-xs px-2.5 py-1 rounded-full font-semibold ${cfg.badge}`}>
-                          {clause.risk.toUpperCase()}
-                        </span>
-                      </div>
-
-                      {/* Original Text */}
-                      <div className="bg-white bg-opacity-60 rounded-xl p-3 mb-3">
-                        <p className="text-xs text-gray-400 font-medium mb-1">ORIGINAL CLAUSE</p>
-                        <p className="text-sm text-gray-600 italic leading-relaxed">
-                          "{clause.text}"
-                        </p>
-                      </div>
-
-                      {/* Explanation */}
-                      <div className="mb-2">
-                        <p className="text-xs text-gray-400 font-medium mb-1">WHY THIS MATTERS</p>
-                        <p className="text-sm text-gray-700 leading-relaxed">{clause.explanation}</p>
-                      </div>
-
-                      {/* Suggestion */}
-                      <div className="mt-3 pt-3 border-t border-white border-opacity-60">
-                        <p className="text-xs text-gray-400 font-medium mb-1">SUGGESTION</p>
-                        <p className="text-sm text-green-700 leading-relaxed font-medium">
-                          {clause.suggestion}
-                        </p>
-                      </div>
-                    </div>
-                  );
-                })
+              clauses.map((clause, i) => (
+                <ClauseCard key={i} clause={clause} index={i} />
+              ))
             )}
           </div>
         )}
 
-        {/* ── Deadlines Tab ── */}
         {activeTab === 'deadlines' && (
-          <div>
-            {contract.deadlines?.length === 0 ? (
-              <div className="bg-white rounded-2xl border border-gray-100 p-10 text-center text-gray-400">
-                <Calendar size={40} className="mx-auto mb-3 opacity-30" />
-                <p>No deadlines found in this contract.</p>
+          <div className="space-y-3">
+            {deadlines.length === 0 ? (
+              <div className="bg-[#0d0d18] border border-white/6 rounded-2xl p-12 text-center">
+                <Calendar size={32} className="mx-auto text-slate-700 mb-3" />
+                <p className="text-slate-500 text-sm">
+                  No deadlines detected in this contract.
+                </p>
               </div>
             ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                {contract.deadlines.map((d, i) => (
-                  <div key={i} className={`rounded-2xl border p-5 ${deadlineColor(d.status)}`}>
-                    <div className="flex items-start gap-3">
-                      <Calendar size={20} className="shrink-0 mt-0.5" />
-                      <div>
-                        <p className="font-semibold text-sm">{d.label}</p>
-                        <p className="text-lg font-bold mt-1">{d.date}</p>
-                        <p className="text-xs mt-1 opacity-75">
-                          {d.daysRemaining === null
-                            ? 'Invalid date'
-                            : d.daysRemaining < 0
-                              ? `Expired ${Math.abs(d.daysRemaining)} days ago`
-                              : d.daysRemaining === 0
-                                ? 'Due today'
-                                : `${d.daysRemaining} days remaining`
-                          }
-                        </p>
-                        <span className="inline-block text-xs font-semibold mt-2 px-2 py-0.5 bg-white bg-opacity-50 rounded-full capitalize">
-                          {d.status}
-                        </span>
-                      </div>
+              deadlines.map((dl, i) => (
+                <DeadlineCard key={i} deadline={dl} />
+              ))
+            )}
+          </div>
+        )}
+
+        {activeTab === 'summary' && (
+          <div className="bg-[#0d0d18] border border-white/8 rounded-2xl p-6">
+            {data?.summary ? (
+              <>
+                <div className="text-xs font-semibold text-slate-500 uppercase
+                                tracking-widest mb-4">
+                  Full Summary
+                </div>
+                <p className="text-sm text-slate-300 leading-relaxed whitespace-pre-line">
+                  {data.summary}
+                </p>
+              </>
+            ) : (
+              <div className="text-center py-8">
+                <TrendingUp size={28} className="mx-auto text-slate-700 mb-3" />
+                <p className="text-slate-500 text-sm">Summary not available.</p>
+              </div>
+            )}
+
+            {/* Recommendations */}
+            {data?.recommendations?.length > 0 && (
+              <div className="mt-6 pt-6 border-t border-white/6">
+                <div className="text-xs font-semibold text-slate-500 uppercase
+                                tracking-widest mb-4">
+                  Recommendations
+                </div>
+                <div className="space-y-3">
+                  {data.recommendations.map((rec, i) => (
+                    <div key={i}
+                      className="flex items-start gap-3 p-3 rounded-xl
+                                 bg-indigo-500/5 border border-indigo-500/10">
+                      <ChevronRight size={14} className="text-indigo-400 shrink-0 mt-0.5" />
+                      <p className="text-sm text-slate-300 leading-relaxed">{rec}</p>
                     </div>
-                  </div>
-                ))}
+                  ))}
+                </div>
               </div>
             )}
           </div>
