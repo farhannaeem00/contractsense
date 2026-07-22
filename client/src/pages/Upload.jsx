@@ -80,7 +80,7 @@ export default function UploadPage() {
       const formData = new FormData();
       formData.append('contract', file);
 
-      const { data } = await api.post('/contracts/upload', formData, {
+      const { data } = await api.post('/contracts', formData, {
         headers: { 'Content-Type': 'multipart/form-data' },
       });
 

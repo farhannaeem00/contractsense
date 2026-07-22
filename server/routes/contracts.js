@@ -13,7 +13,7 @@ const router = express.Router();
 
 router.use(protect);
 
-router.post('/contracts/upload',      uploadLimiter, upload.single('contract'), uploadContract);
+router.post('/',      uploadLimiter, upload.single('contract'), uploadContract);
 router.get('/',       getContracts);
 router.get('/:id',    getContract);
 router.delete('/:id', deleteContract);
