@@ -249,26 +249,62 @@ export default function Analysis() {
     }
   };
 
-  const handleDownload = async () => {
-    setDownloading(true);
-    try {
-      const res = await api.get(`/contracts/${id}/report`, {
-        responseType: 'blob'
-      });
-      const url  = window.URL.createObjectURL(new Blob([res.data]));
-      const link = document.createElement('a');
-      link.href  = url;
-      link.setAttribute('download', `${data?.fileName || 'contract'}-report.pdf`);
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      toast.success('Report downloaded!');
-    } catch {
-      toast.error('Download failed. Please try again.');
-    } finally {
-      setDownloading(false);
-    }
-  };
+const handleDownload = async () => {
+  setDownloading(true);
+  try {
+    const clauses   = data?.clauses   || [];
+    const deadlines = data?.deadlines || [];
+
+    const lines = [
+      'CONTRACT ANALYSIS REPORT',
+      '========================',
+      '',
+      `File:       ${data?.fileName || 'Unknown'}`,
+      `Date:       ${new Date(data?.createdAt).toLocaleDateString()}`,
+      `Risk Score: ${data?.riskScore || 0}/100`,
+      `Status:     ${data?.riskScore >= 70 ? 'HIGH RISK' : data?.riskScore >= 40 ? 'MEDIUM RISK' : 'LOW RISK'}`,
+      '',
+      'AI ASSESSMENT',
+      '-------------',
+      data?.aiAssessment || 'Not available.',
+      '',
+      `CLAUSES FOUND: ${clauses.length}`,
+      '-------------',
+      ...clauses.map((c, i) => {
+        const level = (c.risk || 0) >= 70 ? 'HIGH RISK'
+          : (c.risk || 0) >= 40 ? 'MEDIUM'
+          : 'LOW';
+        return `${i + 1}. [${level}] ${c.text || c.content || c.description || ''}`;
+      }),
+      '',
+      `DEADLINES: ${deadlines.length}`,
+      '----------',
+      ...deadlines.map(d =>
+        `- ${d.label || d.description || ''}: ${d.date || ''}`
+      ),
+      '',
+      'SUMMARY',
+      '-------',
+      data?.summary || 'Not available.',
+    ];
+
+    const content  = lines.join('\n');
+    const blob     = new Blob([content], { type: 'text/plain;charset=utf-8' });
+    const url      = window.URL.createObjectURL(blob);
+    const link     = document.createElement('a');
+    link.href      = url;
+    link.download  = `${data?.fileName?.replace(/\.[^/.]+$/, '') || 'contract'}-report.txt`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.URL.revokeObjectURL(url);
+    toast.success('Report downloaded!');
+  } catch {
+    toast.error('Download failed. Please try again.');
+  } finally {
+    setDownloading(false);
+  }
+};
 
   // ── Loading state ─────────────────────────────────────
   if (loading) return (

@@ -115,7 +115,7 @@ export default function UploadPage() {
     'Almost done...';
 
   return (
-    <div className="min-h-screen bg-[#0a0a0f]">
+    <div className="min-h-screen bg-[#0a0a0f]"> 
 
       {/* Background orbs */}
       <div className="fixed inset-0 pointer-events-none">
