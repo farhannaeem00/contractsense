@@ -1,10 +1,30 @@
+# Local environment files and secrets
+.env
+.env.*
+!.env.example
+!.env.*.example
+# This file contains only the public Vite API base URL; do not add secrets here.
+!client/.env.production
+
+# Dependencies and build output
 node_modules/
 client/node_modules/
 server/node_modules/
 client/dist/
-.sixth/
+dist/
+build/
+coverage/
 
-.env
-client/.env
-client/.env.production
-server/.env
+# Logs and local artifacts
+*.log
+logs/
+.sixth/
+*.local
+
+# Editors and operating systems
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
