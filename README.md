@@ -3,19 +3,19 @@
 <img src="https://capsule-render.vercel.app/api?type=waving&color=4F46E5&height=200&section=header&text=ContractSense&fontSize=60&fontColor=ffffff&animation=fadeIn&fontAlignY=38&desc=AI-Powered%20Contract%20Intelligence%20Platform&descAlignY=58&descSize=18" width="100%"/>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Status-Live%20%F0%9F%9F%A2-brightgreen?style=for-the-badge" />
+  <img src="https://img.shields.io/badge/Status-Active%20Development-blue?style=for-the-badge" />
   <img src="https://img.shields.io/badge/Version-1.0.0-blue?style=for-the-badge" />
   <img src="https://img.shields.io/badge/License-MIT-yellow?style=for-the-badge" />
   <img src="https://img.shields.io/badge/PRs-Welcome-orange?style=for-the-badge" />
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/React-18-61DAFB?style=for-the-badge&logo=react&logoColor=white" />
+  <img src="https://img.shields.io/badge/React-19-61DAFB?style=for-the-badge&logo=react&logoColor=white" />
   <img src="https://img.shields.io/badge/Node.js-20-339933?style=for-the-badge&logo=node.js&logoColor=white" />
   <img src="https://img.shields.io/badge/Express.js-4.18-000000?style=for-the-badge&logo=express&logoColor=white" />
   <img src="https://img.shields.io/badge/MongoDB-Atlas-47A248?style=for-the-badge&logo=mongodb&logoColor=white" />
   <img src="https://img.shields.io/badge/Groq-LLaMA3-8B5CF6?style=for-the-badge&logo=ai&logoColor=white" />
-  <img src="https://img.shields.io/badge/Tailwind_CSS-3.0-38B2AC?style=for-the-badge&logo=tailwind-css&logoColor=white" />
+  <img src="https://img.shields.io/badge/Tailwind_CSS-4-38B2AC?style=for-the-badge&logo=tailwind-css&logoColor=white" />
   <img src="https://img.shields.io/badge/Vercel-Deployed-000000?style=for-the-badge&logo=vercel&logoColor=white" />
 </p>
 
@@ -33,7 +33,7 @@
 
 <br/>
 
-> ### 🧠 *"Upload any contract. Get instant AI-powered risk analysis. No lawyer needed."*
+> ### 🧠 *"Understand contract clauses, surface potential risks, and prepare better questions for a qualified legal professional."*
 
 <br/>
 
@@ -64,7 +64,7 @@
 
 **ContractSense** is a full-stack AI-powered SaaS platform that transforms the way individuals and businesses review legal contracts. Built with the **MERN stack** and integrated with **Groq AI (LLaMA3-70B)**, it enables anyone to upload a PDF or DOCX contract and receive an instant, comprehensive risk analysis — without spending hundreds of dollars on a lawyer.
 
-ContractSense is architected as a **production-grade application** with JWT authentication, background processing, real-time status polling, AI-generated analysis, and PDF report generation — all deployed on scalable cloud infrastructure at zero hosting cost.
+The application includes JWT-based authentication, in-memory document uploads, asynchronous analysis, status polling, MongoDB persistence, and PDF report generation. Hosting and AI-provider costs depend on the deployment and service plans configured by the operator.
 
 ---
 
@@ -107,7 +107,7 @@ ContractSense bridges the **legal intelligence gap** by combining:
 
 > Upload → Extract → Analyze → Visualize → Act
 
-In under **60 seconds**, users get a complete breakdown of every clause, a risk score from 0–100, plain-English explanations, and actionable negotiation suggestions — all through a clean, intuitive dashboard.
+The analysis workflow produces a summary, a numerical risk score, clause-level explanations, and suggested negotiation points. Processing time and output quality depend on document length, provider availability, and model behavior.
 
 ---
 
@@ -138,7 +138,7 @@ In under **60 seconds**, users get a complete breakdown of every clause, a risk 
 <td>
 
 ### 🤖 AI Contract Analysis
-- Powered by **Groq LLaMA3-70B**
+- Powered by **Groq-hosted Llama 3.3 70B model**
 - Automatically extracts all significant clauses
 - Scores each clause: `LOW` / `MEDIUM` / `HIGH` risk
 - Plain-English explanations for every finding
@@ -208,10 +208,10 @@ In under **60 seconds**, users get a complete breakdown of every clause, a risk 
 
 | Technology | Version | Purpose |
 |---|---|---|
-| React | 18.x | UI framework |
-| Vite | 5.x | Build tool and dev server |
-| TailwindCSS | 3.x | Utility-first styling |
-| React Router | 6.x | Client-side routing |
+| React | 19.x | UI framework |
+| Vite | 8.x | Build tool and dev server |
+| TailwindCSS | 4.x | Utility-first styling |
+| React Router | 7.x | Client-side routing |
 | Axios | Latest | HTTP client with interceptors |
 | Lucide React | Latest | Icon library |
 | React Hot Toast | Latest | Toast notifications |
@@ -242,7 +242,7 @@ In under **60 seconds**, users get a complete breakdown of every clause, a risk 
 | Groq API | LLaMA3-70B inference | **Free** |
 | GitHub | Version control and CI/CD | **Free** |
 
-> 💡 **Total infrastructure cost: $0/month**
+> 💡 **Total cost depends on the selected hosting, database, and AI service plans.**
 
 ---
 
@@ -303,7 +303,7 @@ In under **60 seconds**, users get a complete breakdown of every clause, a risk 
 4. 202 response sent instantly   → contractId returned to client
 5. Background process starts     ─────────────────────────────────┐
 6. Text extracted from buffer    → pdf-parse / mammoth            │
-7. Text sent to Groq AI          → LLaMA3-70B (~8k tokens)        │
+7. Text sent to Groq AI          → Llama 3.3 70B (contract text is truncated to 8,000 characters before analysis)        │
 8. AI returns structured JSON    → clauses, score, summary        │
 9. Deadlines processed           → daysRemaining calculated       │
 10. MongoDB updated              → status: "done"  ◄──────────────┘
@@ -334,8 +334,8 @@ contractsense/
 │   │   ├── App.jsx                     # Router and protected routes
 │   │   ├── main.jsx                    # React entry point
 │   │   └── index.css                   # Tailwind base imports
-│   ├── .env                            # Local environment variables
-│   ├── .env.production                 # Production environment variables
+│   ├── .env.example                    # Safe local configuration template
+│   ├── .env.production                 # Public API base URL only (no secrets)
 │   ├── vite.config.js                  # Vite and Tailwind config
 │   └── package.json
 │
@@ -406,7 +406,7 @@ cd server
 npm install
 ```
 
-Create a `server/.env` file with the following variables:
+Copy `server/.env.example` to `server/.env` and replace each placeholder with your own credentials:
 
 ```env
 PORT=5000
@@ -438,7 +438,7 @@ cd ../client
 npm install
 ```
 
-Create a `client/.env` file:
+Copy `client/.env.example` to `client/.env` for local development:
 
 ```env
 VITE_API_URL=http://localhost:5000/api
@@ -485,8 +485,8 @@ Navigate to:
 ```json
 {
   "name": "Farhan Naeem",
-  "email": "farhannaeem00@gmail.com"
-  "password": "********"
+  "email": "user@example.com",
+  "password": "your-password"
 }
 ```
 
@@ -562,6 +562,14 @@ Navigate to:
 | Method | Endpoint | Description | Auth Required |
 |---|---|---|---|
 | `GET` | `/api/reports/:id` | Download PDF analysis report for a contract | ✅ |
+
+---
+
+## ⚖️ Important Disclaimer
+
+ContractSense is an informational AI-assisted document review tool. It does not provide legal advice, determine whether a contract is enforceable, or replace a qualified lawyer. AI-generated summaries, risk scores, clause interpretations, dates, and suggestions can be incomplete or inaccurate. Have important agreements reviewed by a qualified legal professional before relying on them.
+
+**Document privacy:** Uploaded contract text is processed by the configured AI provider and stored in the application database as part of the analysis workflow. Do not upload confidential, privileged, or sensitive documents unless you have reviewed the deployment, provider data-handling terms, access controls, and retention practices and are authorized to share that information.
 
 ---
 
@@ -643,8 +651,8 @@ Docs:     Documentation updates only
 
 ### Farhan Naeem
 
-**BS Computer Science Student**
-Full Stack Developer | AI Enthusiast
+**AI Engineer**
+Generative AI | LLM Applications | Python & Backend Engineering
 
 [![GitHub](https://img.shields.io/badge/GitHub-farhannaeem00-181717?style=for-the-badge&logo=github)](https://github.com/farhannaeem00)
 
